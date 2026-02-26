@@ -216,6 +216,35 @@
     .notice-badge.new{ background:#10b981; }     /* 초록 - NEW */
     .notice-badge.update{ background:#f59e0b; }  /* 주황 - 변경 */
     .notice-badge.alert{ background:#ef4444; }   /* 빨강 - 점검/중요 */
+
+    .notice-form {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .notice-input,
+    .notice-select {
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .notice-input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .notice-error {
+      color: #dc2626;
+      font-size: 13px;
+      margin-top: 6px;
+      min-height: 18px;
+    }
       
     /* 버튼 호버-리프트 효과 */
     .card .btn{
@@ -270,7 +299,7 @@
         </a>
       </div>
 
-      <ul class="notice-list">
+      <ul class="notice-list" id="noticeList">
         <li class="notice-item">
           <span class="notice-badge new">NEW</span>
           2025.09.07 : 어라라라 설치는 씨드앤이 우선 진행.
@@ -284,6 +313,24 @@
           09월 15~16일 연차입니다.
         </li>
       </ul>
+
+      <form class="notice-form" id="noticeForm">
+        <select class="notice-select" id="noticeType" aria-label="공지 유형">
+          <option value="new">NEW</option>
+          <option value="update">변경</option>
+          <option value="alert">점검</option>
+        </select>
+        <input
+          class="notice-input"
+          id="noticeInput"
+          type="text"
+          placeholder="공지사항 내용을 입력하세요"
+          maxlength="120"
+          required
+        />
+        <button class="btn btn-primary" type="submit">공지 추가</button>
+      </form>
+      <p class="notice-error" id="noticeError" role="alert" aria-live="polite"></p>
     </section>
 
 
@@ -312,6 +359,84 @@
 
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
+
+    const noticeList = document.getElementById('noticeList');
+    const noticeForm = document.getElementById('noticeForm');
+    const noticeType = document.getElementById('noticeType');
+    const noticeInput = document.getElementById('noticeInput');
+    const noticeError = document.getElementById('noticeError');
+    const NOTICE_STORAGE_KEY = 'seedn-custom-notices';
+
+    function getTodayLabel() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      return `${year}.${month}.${day}`;
+    }
+
+    function createNoticeElement(type, label, message) {
+      const listItem = document.createElement('li');
+      listItem.className = 'notice-item';
+
+      const badge = document.createElement('span');
+      badge.className = `notice-badge ${type}`;
+      badge.textContent = label;
+
+      listItem.appendChild(badge);
+      listItem.append(`${getTodayLabel()} : ${message}`);
+      return listItem;
+    }
+
+    function saveNotices(notices) {
+      localStorage.setItem(NOTICE_STORAGE_KEY, JSON.stringify(notices));
+    }
+
+    function loadNotices() {
+      try {
+        return JSON.parse(localStorage.getItem(NOTICE_STORAGE_KEY)) || [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function renderSavedNotices() {
+      const notices = loadNotices();
+      notices.forEach((notice) => {
+        noticeList.appendChild(createNoticeElement(notice.type, notice.label, notice.message));
+      });
+    }
+
+    noticeForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const message = noticeInput.value.trim();
+
+      if (!message) {
+        noticeError.textContent = '공지 내용을 입력해 주세요.';
+        return;
+      }
+
+      noticeError.textContent = '';
+
+      const selectedType = noticeType.value;
+      const selectedLabel = noticeType.options[noticeType.selectedIndex].text;
+      const newNotice = {
+        type: selectedType,
+        label: selectedLabel,
+        message,
+      };
+
+      noticeList.appendChild(createNoticeElement(newNotice.type, newNotice.label, newNotice.message));
+
+      const notices = loadNotices();
+      notices.push(newNotice);
+      saveNotices(notices);
+
+      noticeForm.reset();
+      noticeInput.focus();
+    });
+
+    renderSavedNotices();
   </script>
 </body>
 </html>
